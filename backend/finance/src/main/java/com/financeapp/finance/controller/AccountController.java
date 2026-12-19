@@ -2,6 +2,7 @@ package com.financeapp.finance.controller;
 
 import java.util.List;
 
+import com.financeapp.finance.dto.UpdateAccountBalanceDTO;
 import com.financeapp.finance.service.AuthService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -69,19 +70,18 @@ public class AccountController {
     }
 
     @PatchMapping("/user/{userId}/{accountId}")
-    public ResponseEntity<AccountDTO> editAccount(@PathVariable Long accountId, @Valid @RequestBody AccountDTO accountDTO) {
-        User user = authService.getUserById(accountDTO.getUserId());
+    public ResponseEntity<AccountDTO> editAccount(@PathVariable Long accountId, @PathVariable Long userId, @Valid @RequestBody UpdateAccountBalanceDTO dto) {
+        User user = authService.getUserById(userId);
 
-        try {
-            Account updatedAccount = accountService.editAccount(accountDTO.getBalance(), user, accountId);
-            log.info("User's account updated");
-            return ResponseEntity.ok(mapToDTO(updatedAccount));
-        } catch (Exception e) {
-            log.info("User's account not updated");
-            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
+        Account updatedAccount = accountService.editAccount(
+                dto.balance(),
+                user,
+                accountId
+        );
+
+        return ResponseEntity.ok(mapToDTO(updatedAccount));
+
         }
-    }
-
 
     private AccountDTO mapToDTO(Account account) {
         AccountDTO dto = new AccountDTO();

@@ -17,9 +17,13 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(withFetch()),
     provideAnimations(),
     provideToastr({
-      timeOut: 4500,
+      timeOut: 5000,
+      extendedTimeOut: 2000,
       positionClass: 'toast-top-right',
-      preventDuplicates: true
+      preventDuplicates: true,
+      closeButton: true,
+      progressBar: true,
+      tapToDismiss: true
     })
   ]
 };

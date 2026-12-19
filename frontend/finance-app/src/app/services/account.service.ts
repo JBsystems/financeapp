@@ -23,7 +23,7 @@ export class AccountService {
         return this.http.delete<void>(`${this.apiUrl}/${accountId}`);
     }
 
-    editAccount(userId: number, accountId: number, balance:number): Observable<any> {
-      return this.http.patch(`${this.apiUrl}/${userId}/${accountId}`, balance);
+    editAccount(userId: number, accountId: number, balance:number): Observable<Account> {
+      return this.http.patch<Account>(`${this.apiUrl}/user/${userId}/${accountId}`, {balance});
     }
 }

@@ -20,3 +20,128 @@ h1, h2, h3, h4, h5, h6 {
 html {
   scroll-behavior: smooth;
 }
+
+/* ========================================
+   GLOBAL TOAST NOTIFICATIONS
+   ======================================== */
+
+#toast-container.toast-top-right {
+  top: 75px;
+  right: 20px;
+}
+
+#toast-container > .ngx-toastr {
+  --toast-accent: #a3a3a3;
+
+  position: relative;
+  width: min(380px, calc(100vw - 40px));
+  padding: 18px 38px 18px 52px;
+  margin-bottom: 12px;
+
+  background-color: #171717;
+  color: #f5f5f5;
+
+  border: 1px solid #303030;
+  border-left: 3px solid var(--toast-accent);
+  border-radius: 12px;
+
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+
+  background-position: 16px center;
+  background-size: 22px;
+
+  font-family: inherit;
+  opacity: 1;
+
+  overflow: hidden;
+  transition: box-shadow 0.2s ease;
+}
+
+#toast-container > .ngx-toastr:hover {
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.6);
+}
+
+/* Notification accent colors */
+
+#toast-container > .toast-success {
+  --toast-accent: #9acb98;
+}
+
+#toast-container > .toast-error {
+  --toast-accent: #d78181;
+}
+
+#toast-container > .toast-warning {
+  --toast-accent: #d9b477;
+}
+
+#toast-container > .toast-info {
+  --toast-accent: #a3a3a3;
+}
+
+/* Notification title */
+
+#toast-container .toast-title {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  color: #f5f5f5;
+  margin-bottom: 5px;
+}
+
+/* Notification message */
+
+#toast-container .toast-message {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #b3b3b3;
+  overflow-wrap: anywhere;
+}
+
+/* Close button */
+
+#toast-container .toast-close-button {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  float: none;
+
+  color: #a3a3a3;
+  font-size: 20px;
+  font-weight: 400;
+
+  text-shadow: none;
+  opacity: 0.8;
+  transition: color 0.2s ease;
+}
+
+#toast-container .toast-close-button:hover {
+  color: #ffffff;
+  opacity: 1;
+}
+
+#toast-container .toast-close-button:focus-visible {
+  outline: 2px solid #f5f5f5;
+  outline-offset: 3px;
+}
+
+/* Notification countdown */
+
+#toast-container .toast-progress {
+  height: 3px;
+  background-color: var(--toast-accent);
+  opacity: 0.8;
+}
+
+/* Mobile responsiveness */
+
+@media (max-width: 600px) {
+  #toast-container.toast-top-right {
+    top: 65px;
+    right: 12px;
+  }
+
+  #toast-container > .ngx-toastr {
+    width: calc(100vw - 24px);
+  }
+}

@@ -1,0 +1,645 @@
+<div class="dashboard-shell">
+
+  <!-- Top Navigation -->
+  <header class="topbar">
+
+    <div class="nav-brand">
+      Personal Finance Tracker
+    </div>
+
+    <div class="nav-user">
+
+      <span>Welcome back, {{ userName }}!</span>
+
+      <a routerLink="/" class="btn-logout">
+        Logout
+      </a>
+
+    </div>
+
+  </header>
+
+  <div class="dashboard-layout">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+
+      <nav class="nav-links" aria-label="Dashboard navigation">
+
+        <button
+          class="nav-link"
+          [class.active]="currentView === 'overview'"
+          [attr.aria-current]="currentView === 'overview' ? 'page' : null"
+          (click)="currentView = 'overview'">
+          Overview
+        </button>
+
+        <button
+          class="nav-link"
+          [class.active]="currentView === 'accounts'"
+          [attr.aria-current]="currentView === 'accounts' ? 'page' : null"
+          (click)="currentView = 'accounts'">
+          Accounts
+        </button>
+
+      </nav>
+
+    </aside>
+
+    <!-- Main Dashboard -->
+    <main class="main-content">
+
+      <header class="page-header">
+
+        <div>
+
+          <h1>
+            @if (currentView === 'overview') {
+              {{ userName }}, Finance Dashboard
+            } @else {
+              Your Accounts
+            }
+          </h1>
+
+          <p class="page-description">
+            @if (currentView === 'overview') {
+              Manage your money
+            } @else {
+              Manage your accounts and balances
+            }
+          </p>
+
+        </div>
+
+        <!-- Add Account: Accounts Page Only -->
+        @if (currentView === 'accounts') {
+
+          <button
+            class="btn btn-primary"
+            (click)="openAddAccountModal()"
+            [disabled]="isLoading">
+            + Add Account
+          </button>
+
+        }
+
+      </header>
+
+      <!-- Financial Overview -->
+      @if (currentView === 'overview') {
+
+        <section class="overview-grid">
+
+          <div class="summary-card">
+
+            <p class="metric-label">Total Cash</p>
+
+            <h2
+              class="metric-value"
+              [class.positive-balance]="totalCash > 0"
+              [class.negative-balance]="totalCash < 0">
+              {{ totalCash | currency }}
+            </h2>
+
+            <p class="metric-description">
+              Checking and savings
+            </p>
+
+          </div>
+
+          <div class="summary-card">
+
+            <p class="metric-label">Savings</p>
+
+            <h2
+              class="metric-value"
+              [class.positive-balance]="totalSavings > 0"
+              [class.negative-balance]="totalSavings < 0">
+              {{ totalSavings | currency }}
+            </h2>
+
+            <p class="metric-description">
+              Included in total cash
+            </p>
+
+          </div>
+
+          <div class="summary-card">
+
+            <p class="metric-label">Tracked Debt</p>
+
+            <h2 class="metric-value">
+              {{ totalDebt | currency }}
+            </h2>
+
+            <p class="metric-description">
+              Reported amounts owed
+            </p>
+
+          </div>
+
+        </section>
+
+      }
+
+      <!-- Accounts Panel -->
+      <section class="accounts-panel">
+
+        <div class="section-header">
+
+          <div>
+            <h2>Accounts</h2>
+            <p>{{ accounts.length }} tracked accounts</p>
+          </div>
+
+          @if (currentView === 'overview') {
+
+            <button
+              class="btn btn-secondary"
+              (click)="currentView = 'accounts'">
+              View All Accounts
+            </button>
+
+          }
+
+        </div>
+
+        <!-- Account Search -->
+        @if (currentView === 'accounts') {
+
+          <div class="search-bar">
+
+            <label for="accountSearch">
+              Find an account
+            </label>
+
+            <input
+              type="search"
+              id="accountSearch"
+              [(ngModel)]="searchQuery"
+              placeholder="Search accounts..."
+              class="form-control">
+
+          </div>
+
+        }
+
+        <!-- Account List -->
+        @if (filteredAccounts.length > 0) {
+
+          <div class="accounts-list">
+
+            @for (
+              account of filteredAccounts;
+              track account.accountId
+              ) {
+
+              <div
+                class="account-row"
+                [class.read-only]="currentView === 'overview'">
+
+                <div class="account-info">
+
+                  <h3 class="account-name">
+                    {{ account.nickname ||
+                  (account.accountType.replace('_', ' ') | titlecase) }}
+                  </h3>
+
+                  <span class="account-type">
+                    {{ account.accountType.replace('_', ' ') | titlecase }}
+                  </span>
+
+                </div>
+
+                <div class="account-amount">
+
+                  <strong
+                    [class.positive-balance]="
+                      !isDebtAccount(account.accountType) &&
+                      account.accountType !== 'RENT' &&
+                      account.balance > 0
+                    ">
+
+                    {{ account.balance | currency }}
+
+                  </strong>
+
+                  <small>
+
+                    @if (isDebtAccount(account.accountType)) {
+                      Amount owed
+                    } @else if (account.accountType === 'RENT') {
+                      Reported rent
+                    } @else {
+                      Current balance
+                    }
+
+                  </small>
+
+                </div>
+
+                <!-- Edit and Delete: Accounts Page Only -->
+                @if (currentView === 'accounts') {
+
+                  <div class="account-actions">
+
+                    <button
+                      class="btn btn-edit"
+                      (click)="editAccountModal(account.accountId!)"
+                      [disabled]="isLoading"
+                      [attr.aria-label]="'Edit ' + (account.nickname || account.accountType)">
+                      Edit
+                    </button>
+
+                    <button
+                      class="btn btn-delete"
+                      (click)="deleteAccountModal(account.accountId!)"
+                      [disabled]="isLoading"
+                      [attr.aria-label]="'Delete ' + (account.nickname || account.accountType)">
+                      Delete
+                    </button>
+
+                  </div>
+
+                }
+
+                <!-- Additional Account Details -->
+                @if (
+                  account.interestRate != null ||
+                  account.minimumPayment != null ||
+                  account.dueDay != null
+                  ) {
+
+                  <div class="account-details">
+
+                    @if (account.interestRate != null) {
+
+                      <span>
+                        Interest: {{ account.interestRate }}%
+                      </span>
+
+                    }
+
+                    @if (account.minimumPayment != null) {
+
+                      <span>
+                        Minimum payment:
+                        {{ account.minimumPayment | currency }}
+                      </span>
+
+                    }
+
+                    @if (account.dueDay != null) {
+
+                      <span>
+                        Due: {{ formatOrdinal(account.dueDay) }}
+                        of each month
+                      </span>
+
+                    }
+
+                  </div>
+
+                }
+
+              </div>
+
+            }
+
+          </div>
+
+        } @else {
+
+          <div class="empty-state">
+
+            @if (accounts.length === 0) {
+
+              <h3>No accounts yet</h3>
+
+              <p>Add your first account to get started.</p>
+
+              @if (currentView === 'accounts') {
+
+                <button
+                  class="btn btn-primary"
+                  (click)="openAddAccountModal()">
+                  + Add Account
+                </button>
+
+              }
+
+            } @else {
+
+              <p>No accounts match your search.</p>
+
+              <button
+                class="btn btn-secondary"
+                (click)="searchQuery = ''">
+                Clear Search
+              </button>
+
+            }
+
+          </div>
+
+        }
+
+      </section>
+
+    </main>
+
+  </div>
+
+</div>
+
+<!-- Delete Account Modal -->
+@if (currentView === 'accounts' && showDeleteModal) {
+
+  <div class="modal-overlay">
+
+    <div class="modal-content"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="deleteTitle">
+
+      <h2 id="deleteTitle">Delete Account</h2>
+
+      <p class="modal-description">
+        Are you sure you want to delete this account?
+        This action cannot be undone.
+      </p>
+
+      <div class="modal-actions">
+
+        <button
+          class="btn btn-secondary"
+          (click)="showDeleteModal = false">
+          Cancel
+        </button>
+
+        <button
+          class="btn btn-danger"
+          (click)="deleteAccount(accountToDeleteId!)">
+          Delete Account
+        </button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+}
+
+<!-- Edit Account Modal -->
+@if (currentView === 'accounts' && showEditModal && account) {
+
+  <div class="modal-overlay">
+
+    <div class="modal-content"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="editTitle">
+
+      <h2 id="editTitle">
+        Edit {{ account.nickname || account.accountType }}
+      </h2>
+
+      <p class="modal-description">
+        Update the current amount for this account.
+      </p>
+
+      <div class="form-group">
+
+        <label for="editBalance">New Amount</label>
+
+        <input
+          type="text"
+          id="editBalance"
+          name="editBalance"
+          class="form-control"
+          inputmode="decimal"
+          [value]="formattedBalance"
+          (input)="formatEditBalance($event)"
+          placeholder="0.00"
+          [disabled]="isLoading"
+          required
+        >
+
+      </div>
+
+      <div class="modal-actions">
+
+        <button
+          class="btn btn-secondary"
+          (click)="closeEditAccountModal()"
+          [disabled]="isLoading">
+          Cancel
+        </button>
+
+        <button
+          class="btn btn-primary"
+          (click)="editAccount()"
+          [disabled]="isLoading">
+
+          @if (isLoading) {
+            Updating...
+          } @else {
+            Update Account
+          }
+
+        </button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+}
+
+<!-- Add Account Modal -->
+@if (currentView === 'accounts' && showAddModal && account) {
+
+  <div class="modal-overlay">
+
+    <div class="modal-content"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="addTitle">
+
+      <h2 id="addTitle">Add New Account</h2>
+
+      <p class="modal-description">
+        Add an account to your financial dashboard.
+      </p>
+
+      <div class="form-group">
+
+        <label for="accountType">Account Type</label>
+
+        <select
+          id="accountType"
+          [(ngModel)]="account.accountType"
+          class="form-control">
+
+          <option value="" disabled>
+            Select Account Type
+          </option>
+
+          @for (type of accountTypes; track type) {
+
+            <option [value]="type">
+              {{ type.replace('_', ' ') | titlecase }}
+            </option>
+
+          }
+
+        </select>
+
+      </div>
+
+      @if (account.accountType) {
+
+        <div class="form-group">
+
+          <label for="nickname">Account Name</label>
+
+          <input
+            type="text"
+            id="nickname"
+            [(ngModel)]="account.nickname"
+            placeholder="e.g. Main Checking"
+            class="form-control">
+
+        </div>
+
+        <div class="form-group">
+
+          <label for="balance">
+
+            @if (isDebtAccount(account.accountType)) {
+              Outstanding Balance
+            } @else if (account.accountType === 'RENT') {
+              Rent Amount
+            } @else {
+              Current Balance
+            }
+
+          </label>
+
+          <input
+            type="text"
+            inputmode="decimal"
+            id="balance"
+            [ngModel]="formattedBalance"
+            (input)="formatBalance($event)"
+            placeholder="$0.00"
+            class="form-control">
+
+        </div>
+
+        <!-- Payment Due Day Dropdown -->
+        @if (showDueDay(account.accountType)) {
+
+          <div class="form-group">
+
+            <label for="dueDay">Payment Due Day</label>
+
+            <select
+              id="dueDay"
+              [(ngModel)]="account.dueDay"
+              class="form-control">
+
+              <option [ngValue]="undefined">
+                Select Due Day
+              </option>
+
+              @for (day of dueDays; track day) {
+
+                <option [ngValue]="day">
+                  {{ formatOrdinal(day) }}
+                </option>
+
+              }
+
+            </select>
+
+            <small>
+              Day of the month payment is due.
+            </small>
+
+          </div>
+
+        }
+
+        <!-- Interest Rate and Minimum Payment -->
+        @if (showInterestAccountFields(account.accountType)) {
+
+          <div class="form-group">
+
+            <label for="interestRate">
+              Annual Interest Rate (%)
+            </label>
+
+            <input
+              type="number"
+              id="interestRate"
+              [(ngModel)]="account.interestRate"
+              placeholder="0.00"
+              min="0"
+              step="0.01"
+              class="form-control">
+
+          </div>
+
+          <div class="form-group">
+
+            <label for="minimumPayment">
+              Minimum Monthly Payment
+            </label>
+
+            <input
+              type="text"
+              inputmode="decimal"
+              id="minimumPayment"
+              [ngModel]="formattedMinPayment"
+              (input)="formatMinPayment($event)"
+              placeholder="$0.00"
+              class="form-control">
+
+          </div>
+
+        }
+
+      }
+
+      <div class="modal-actions">
+
+        <button
+          class="btn btn-secondary"
+          (click)="closeAddAccountModal()"
+          [disabled]="isLoading">
+          Cancel
+        </button>
+
+        <button
+          class="btn btn-primary"
+          (click)="addAccount(account!)"
+          [disabled]="isLoading || !account.accountType">
+
+          @if (isLoading) {
+            Saving...
+          } @else {
+            Save Account
+          }
+
+        </button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+}
