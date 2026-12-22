@@ -25,6 +25,11 @@ import com.financeapp.finance.model.Account;
 import com.financeapp.finance.model.AccountType;
 import com.financeapp.finance.model.User;
 import com.financeapp.finance.repositories.AccountRepository;
+import com.financeapp.finance.model.AccountBalanceHistory;
+import com.financeapp.finance.repositories.AccountBalanceHistoryRepository;
+import org.mockito.ArgumentCaptor;
+
+import static org.mockito.Mockito.never;
 
 @ExtendWith(MockitoExtension.class)
 @SuppressWarnings("null")
@@ -32,6 +37,9 @@ public class AccountServiceTest {
 
     @Mock
     private AccountRepository accountRepo;
+
+    @Mock
+    private AccountBalanceHistoryRepository balanceHistoryRepo;
 
     @InjectMocks
     private AccountService accountService;
@@ -125,5 +133,50 @@ public class AccountServiceTest {
     @Test
     void validateAccountType_InvalidType_ThrowException() {
         assertThrows(AccountDoesNotExistException.class, () -> accountService.validateAccountType("INVALID"));
+    }
+
+    @Test
+    void editAccount_WhenBalanceChanges_SaveBalanceHistory() {
+
+        BigDecimal newBalance = new BigDecimal("750.00");
+
+        when(accountRepo.findByUserAndAccountId(testUser, 1L))
+                .thenReturn(Optional.of(testAccount));
+
+        when(accountRepo.save(testAccount))
+                .thenReturn(testAccount);
+
+        Account result = accountService.editAccount(
+                newBalance, testUser, 1L);
+
+        ArgumentCaptor<AccountBalanceHistory> historyCaptor =
+                ArgumentCaptor.forClass(AccountBalanceHistory.class);
+
+        verify(balanceHistoryRepo).save(historyCaptor.capture());
+
+        AccountBalanceHistory history = historyCaptor.getValue();
+
+        assertEquals(newBalance, result.getBalance());
+        assertEquals(1L, history.getAccountId());
+        assertEquals(1L, history.getUserId());
+        assertEquals(new BigDecimal("1000.00"), history.getPreviousBalance());
+        assertEquals(newBalance, history.getNewBalance());
+    }
+
+    @Test
+    void editAccount_WhenBalanceUnchanged_DoNotSaveHistory() {
+
+        when(accountRepo.findByUserAndAccountId(testUser, 1L))
+                .thenReturn(Optional.of(testAccount));
+
+        Account result = accountService.editAccount(
+                new BigDecimal("1000.0"), testUser, 1L);
+
+        assertEquals(testAccount, result);
+
+        verify(accountRepo, never()).save(any(Account.class));
+
+        verify(balanceHistoryRepo, never())
+                .save(any(AccountBalanceHistory.class));
     }
 }

@@ -11,6 +11,8 @@ import com.financeapp.finance.exception.AccountDoesNotExistException;
 import com.financeapp.finance.model.Account;
 import com.financeapp.finance.model.AccountType;
 import com.financeapp.finance.model.User;
+import com.financeapp.finance.model.AccountBalanceHistory;
+import com.financeapp.finance.repositories.AccountBalanceHistoryRepository;
 import com.financeapp.finance.repositories.AccountRepository;
 
 @Slf4j
@@ -18,9 +20,11 @@ import com.financeapp.finance.repositories.AccountRepository;
 public class AccountService {
 
     private final AccountRepository accountRepo;
+    private final AccountBalanceHistoryRepository balanceHistoryRepo;
 
-    public AccountService(AccountRepository accountRepo) {
+    public AccountService(AccountRepository accountRepo, AccountBalanceHistoryRepository balanceHistoryRepo) {
         this.accountRepo = accountRepo;
+        this.balanceHistoryRepo = balanceHistoryRepo;
     }
 
     public Account getAccountById(Long accountId) {
@@ -84,12 +88,33 @@ public class AccountService {
     // Updates the specific account balance the user wants to edit
     @org.springframework.transaction.annotation.Transactional
     public Account editAccount(BigDecimal balance, User user, Long accountId) {
-            Account updateAccount = accountRepo.findByUserAndAccountId(user, accountId)
-                    .orElseThrow(() -> new AccountDoesNotExistException("Account not found"));
 
-            updateAccount.setBalance(balance);
-            Account updatedAccount = accountRepo.save(updateAccount);
-            log.info("Users account updated");
+        Account updateAccount = accountRepo.findByUserAndAccountId(user, accountId)
+                .orElseThrow(() -> new AccountDoesNotExistException("Account not found"));
+
+        if (balance == null) {
+            throw new IllegalArgumentException("Balance is required");
+        }
+
+        BigDecimal previousBalance = updateAccount.getBalance();
+
+        if (previousBalance != null && previousBalance.compareTo(balance) == 0) {
+            return updateAccount;
+        }
+
+        updateAccount.setBalance(balance);
+
+        Account updatedAccount = accountRepo.save(updateAccount);
+
+        AccountBalanceHistory history = new AccountBalanceHistory(
+                updatedAccount,
+                previousBalance,
+                balance
+        );
+
+        balanceHistoryRepo.save(history);
+
+        log.info("Account {} balance updated successfully", accountId);
 
         return updatedAccount;
     }
